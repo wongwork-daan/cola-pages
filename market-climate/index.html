@@ -75,7 +75,9 @@
   .card .ptag{font-size:11px; font-weight:400; letter-spacing:0; padding:1px 5px; border-radius:3px; border:1px solid var(--rule); color:var(--muted); vertical-align:middle}
   .card .ptag.hot{color:#a5342a; border-color:#a5342a}
   .card .ptag.warm{color:#b3602c; border-color:#b3602c}
-  .chartbox{background:var(--paper); border:1px solid var(--rule); padding:10px 12px 4px}
+  .chartbox{background:var(--paper); border:1px solid var(--rule); padding:10px 12px 4px; position:relative}
+  .chartbox svg{touch-action:pan-y}
+  .ctip{position:absolute; pointer-events:none; background:rgba(28,36,36,.92); color:#f5efe1; font-size:12px; line-height:1.55; padding:6px 9px; border-radius:3px; white-space:nowrap; z-index:6; box-shadow:0 2px 8px rgba(0,0,0,.18)}
   .chartbox .cap{font-size:11px; color:var(--muted); margin:4px 0 2px; line-height:1.5}
   .axis{font-size:10px; fill:var(--muted)}
 
@@ -411,7 +413,13 @@ function renderCrowd(){
   el("crowdChart").innerHTML = grid + `<path d="${area}" fill="#a5342a" opacity="0.12"/>
     <path d="${path}" fill="none" stroke="#a5342a" stroke-width="1.5"/>
     <circle cx="${x(n-1)}" cy="${y(d[n-1])}" r="3.5" fill="#a5342a"/>` + ticks;
-  el("crowdCap").textContent = `每日按成交额排名取前 5% 个股（按当日有成交的股票数计算），统计其成交额合计占全市场比例。比例越高，资金越集中在少数票上。` + ((ATLAS.intraday && ATLAS.intraday.label === "盘中") ? `　⚠ 盘中：当日成交额只到此刻，且有报价的股票数比收盘少，这个分位会比收盘后偏高，方向参考即可。` : "");
+  chartHover(el("crowdChart"), n, { W, padL, padR, top: padT, bottom: H - padB, y: i => y(d[i]) }, i => {
+    const v = d[i];
+    const pctl = (d.filter(x => x <= v).length / n * 100).toFixed(0);
+    const rk = d.filter(x => x > v).length + 1;
+    return `<b>${c.dates[i]}</b>　吸金比例 ${v.toFixed(1)}%<br>历史分位 ${pctl}% · 第 ${rk} 名（共 ${n} 天）`;
+  });
+  el("crowdCap").textContent = `每日按成交额排名取前 5% 个股（按当日有成交的股票数计算），统计其成交额合计占全市场比例。比例越高，资金越集中在少数票上。　鼠标挪到图上（手机按住拖）看当天数字。` + ((ATLAS.intraday && ATLAS.intraday.label === "盘中") ? `　⚠ 盘中：当日成交额只到此刻，且有报价的股票数比收盘少，这个分位会比收盘后偏高，方向参考即可。` : "");
 
   // crowded sectors chips
   const hot = L1.filter(s => s.crowd).sort((a,b)=>b.sharePct - a.sharePct);
@@ -420,6 +428,61 @@ function renderCrowd(){
   el("crowdSectors").innerHTML = (hot.length ? "" : `<span class="note" style="font-size:12px;color:var(--muted)">此刻没有行业同时满足两个条件（成交额占比分位 ≥97%，且行业指数在三年高点的 90% 以上），下面是按成交额占比分位排最高的 5 个，灰色 = 没达标：</span>`) +
     list.map(s => `<span class="flagchip ${s.crowd ? "hot" : ""}" data-code="${s.code}"><b>${s.name}</b> · 成交额占比 ${s.share}%（五年分位 ${s.sharePct}%）· 行业指数在三年高点的 ${s.pos3y}%（离最高点 ${s.pos3y == null ? "—" : (s.pos3y - 100).toFixed(1) + "%"}）</span>`).join("");
   document.querySelectorAll(".flagchip").forEach(ch => ch.onclick = () => openPanel(ch.dataset.code));
+}
+
+
+/* ---------- 图表悬停提示：竖线 + 跟手的小框 ---------- */
+const SVGNS = "http://www.w3.org/2000/svg";
+function chartHover(svg, n, geom, tipHTML){
+  if (!n) return;
+  const box = svg.parentElement;
+  const cross = document.createElementNS(SVGNS, "line");
+  cross.setAttribute("stroke", "#2c3a40");
+  cross.setAttribute("stroke-width", "1");
+  cross.setAttribute("stroke-dasharray", "3 2");
+  cross.setAttribute("y1", geom.top);
+  cross.setAttribute("y2", geom.bottom);
+  cross.style.display = "none";
+  svg.appendChild(cross);
+  const dot = document.createElementNS(SVGNS, "circle");
+  dot.setAttribute("r", "3.2");
+  dot.setAttribute("fill", "#2c3a40");
+  dot.style.display = "none";
+  svg.appendChild(dot);
+  const tip = document.createElement("div");
+  tip.className = "ctip";
+  tip.style.display = "none";
+  box.appendChild(tip);
+  const span = geom.W - geom.padL - geom.padR;
+  const show = ev => {
+    const r = svg.getBoundingClientRect();
+    if (!r.width) return;
+    const vx = (ev.clientX - r.left) / r.width * geom.W;
+    let i = Math.round((vx - geom.padL) / span * (n - 1));
+    i = Math.max(0, Math.min(n - 1, i));
+    const cx = geom.padL + i * span / (n - 1);
+    cross.setAttribute("x1", cx.toFixed(1));
+    cross.setAttribute("x2", cx.toFixed(1));
+    cross.style.display = "";
+    const gy = geom.y ? geom.y(i) : null;
+    if (gy === null || gy === undefined || isNaN(gy)) dot.style.display = "none";
+    else { dot.setAttribute("cx", cx.toFixed(1)); dot.setAttribute("cy", gy.toFixed(1)); dot.style.display = ""; }
+    tip.innerHTML = tipHTML(i);
+    tip.style.display = "block";
+    const br = box.getBoundingClientRect();
+    const half = tip.offsetWidth / 2 + 4;
+    const px = Math.max(half, Math.min(br.width - half, ev.clientX - br.left));
+    let py = ev.clientY - br.top - 12;
+    if (py < tip.offsetHeight + 12) { tip.style.transform = "translate(-50%, 0)"; py = ev.clientY - br.top + 16; }
+    else tip.style.transform = "translate(-50%, -100%)";
+    tip.style.left = px.toFixed(1) + "px";
+    tip.style.top = py.toFixed(1) + "px";
+  };
+  const hide = () => { cross.style.display = "none"; dot.style.display = "none"; tip.style.display = "none"; };
+  svg.addEventListener("pointermove", show);
+  svg.addEventListener("pointerdown", show);
+  svg.addEventListener("pointerleave", ev => { if (ev.pointerType === "mouse") hide(); });
+  svg.addEventListener("pointercancel", hide);
 }
 
 /* ---------- signal wave ---------- */
@@ -472,7 +535,11 @@ function renderWave(){
     ${bars}${ticks}
     <text class="axis" x="${padL-4}" y="${y(Math.round(mx/1.05))+3}" text-anchor="end">${Math.round(mx/1.05)}</text>
     <text class="axis" x="${padL+6}" y="${(Number(thrY) - 4).toFixed(1)}" text-anchor="start">潮线</text>`;
-  el("waveCap").textContent = `每根柱子 = 当日触发「深套 + 出清末端 + 上穿 20 日线」的个股只数；红色 = 潮日（当天亮灯只数 ≥ 当天潮线）。潮线（红虚线）= 那一天之前所有交易日亮灯数的九成位置，每天现算。`;
+  chartHover(el("waveChart"), n, { W, padL, padR, top: padT, bottom: H - padB, y: i => y(w.count[i]) }, i => {
+    const th = WTHR[i];
+    return `<b>${w.dates[i]}</b>　亮灯 ${w.count[i]} 只<br>潮线 ${th === null || th === undefined ? "—（头 60 天不判）" : th + " 只"} · <b>${isWaveDay(i) ? "潮日" : "非潮日"}</b>`;
+  });
+  el("waveCap").textContent = `每根柱子 = 当日触发「深套 + 出清末端 + 上穿 20 日线」的个股只数；红色 = 潮日（当天亮灯只数 ≥ 当天潮线）。潮线（红虚线）= 那一天之前所有交易日亮灯数的九成位置，每天现算。　鼠标挪到图上（手机按住拖）看当天数字。`;
 
   const a = w.buyAbove, b = w.buyBelow;
   const bp = (label, s) => `<div class="card"><div class="k">${label}</div>
