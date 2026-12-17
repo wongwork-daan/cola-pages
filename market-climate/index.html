@@ -384,11 +384,14 @@ function renderCrowd(){
   // year ticks
   let ticks = "";
   let lastY = "";
+  let lastTickX = -1e9;
   c.dates.forEach((ds, i) => {
     const yr = ds.slice(0, 4);
-    if (yr !== lastY && (+yr % 2 === 0 || yr === c.dates[n-1].slice(0,4))) {
-      if (yr !== lastY) { ticks += `<text class="axis" x="${x(i)}" y="${H - 8}" text-anchor="middle">${yr}</text>`; }
+    if (yr !== lastY) {
       lastY = yr;
+      if (i === 0 || x(i) - lastTickX < 46 || x(i) > W - padR - 26) return;
+      ticks += `<text class="axis" x="${x(i)}" y="${H - 8}" text-anchor="middle">${yr}</text>`;
+      lastTickX = x(i);
     }
   });
   el("crowdChart").innerHTML = grid + `<path d="${area}" fill="#a5342a" opacity="0.12"/>
@@ -427,14 +430,22 @@ function renderWave(){
     const on = w.count[i] >= w.thr;
     bars += `<rect x="${(x(i) - bw/2).toFixed(1)}" y="${y(w.count[i]).toFixed(1)}" width="${bw.toFixed(1)}" height="${(H - padB - y(w.count[i])).toFixed(1)}" fill="${on ? "#a5342a" : "#b9b09a"}"/>`;
   }
-  let ticks = ""; let lastY = "";
-  w.dates.forEach((ds, i) => { const yr = ds.slice(0,4); if (yr !== lastY) { ticks += `<text class="axis" x="${x(i)}" y="${H-8}" text-anchor="middle">${yr}</text>`; lastY = yr; } });
+  let ticks = ""; let lastY = ""; let lastTickX = -1e9;
+  w.dates.forEach((ds, i) => {
+    const yr = ds.slice(0,4);
+    if (yr !== lastY) {
+      lastY = yr;
+      if (i === 0 || x(i) - lastTickX < 46 || x(i) > W - padR - 26) return;
+      ticks += `<text class="axis" x="${x(i)}" y="${H-8}" text-anchor="middle">${yr}</text>`;
+      lastTickX = x(i);
+    }
+  });
   const thrY = y(w.thr).toFixed(1);
   el("waveChart").innerHTML = `<line x1="${padL}" x2="${W-padR}" y1="${H-padB}" y2="${H-padB}" stroke="#cfc5ac"/>
     <line x1="${padL}" x2="${W-padR}" y1="${thrY}" y2="${thrY}" stroke="#a5342a" stroke-dasharray="4 3" stroke-width="1"/>
-    <text class="axis" x="${padL-4}" y="${thrY+3}" text-anchor="end">潮线 ${w.thr}</text>
+    ${bars}${ticks}
     <text class="axis" x="${padL-4}" y="${y(Math.round(mx/1.05))+3}" text-anchor="end">${Math.round(mx/1.05)}</text>
-    ${bars}${ticks}`;
+    <text class="axis" x="${padL+6}" y="${thrY-4}" text-anchor="start">潮线 ${w.thr}</text>`;
   el("waveCap").textContent = `每根柱子 = 当日触发「深套 + 出清末端 + 上穿 20 日线」的个股只数，红色为信号潮日（≥ 历史 90% 分位）。`;
 
   const a = w.buyAbove, b = w.buyBelow;
