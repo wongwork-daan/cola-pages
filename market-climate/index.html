@@ -188,7 +188,7 @@
         <svg id="crowdChart" viewBox="0 0 1120 240" width="100%" preserveAspectRatio="none"></svg>
         <div class="cap" id="crowdCap"></div>
       </div>
-      <div class="minihead">行业级拥挤：成交份额处历史极值 + 贴近三年高位</div>
+      <div class="minihead">行业级拥挤：成交额占比冲到自己的历史极值（五年分位 ≥97%）+ 指数贴在三年高点（≥90%）才标红</div>
       <div class="flagrow" id="crowdSectors"></div>
     </section>
 
@@ -352,7 +352,7 @@ function openPanel(code){
       <tr><td>日交易额</td><td>${fmtAmt(s.amt)}</td></tr>
       <tr><td>距 250 日低点</td><td class="${signCls(s.bounce)}">${fmtPct(s.bounce)}</td></tr>
       <tr><td>距 250 日高点</td><td class="${signCls(s.dd)}">${fmtPct(s.dd)}</td></tr>
-      <tr><td>成交份额 / 分位</td><td>${s.share === undefined || s.share === null ? "—" : s.share + "% / " + (s.sharePct ?? "—") + "%"}</td></tr>
+      <tr><td>成交额占比 / 分位</td><td>${s.share === undefined || s.share === null ? "—" : s.share + "% / " + (s.sharePct ?? "—") + "%"}</td></tr>
       <tr><td>贴近三年高点</td><td>${s.pos3y === null || s.pos3y === undefined ? "—" : s.pos3y + "%"}</td></tr>
       <tr><td>60 日波动率</td><td>${s.vol60 === null ? "—" : s.vol60.toFixed(1) + "%"}</td></tr>
     </table>
@@ -416,8 +416,8 @@ function renderCrowd(){
   const hot = L1.filter(s => s.crowd).sort((a,b)=>b.sharePct - a.sharePct);
   const top = L1.slice().sort((a,b)=>(b.sharePct||0)-(a.sharePct||0)).slice(0,5);
   const list = (hot.length ? hot : top);
-  el("crowdSectors").innerHTML = (hot.length ? "" : `<span class="note" style="font-size:12px;color:var(--muted)">此刻没有行业同时满足两个条件，下面按成交份额分位列出最高的 5 个：</span>`) +
-    list.map(s => `<span class="flagchip ${s.crowd ? "hot" : ""}" data-code="${s.code}"><b>${s.name}</b> 份额 ${s.share}%（分位 ${s.sharePct}%）· 距三年高 ${s.pos3y}%</span>`).join("");
+  el("crowdSectors").innerHTML = (hot.length ? "" : `<span class="note" style="font-size:12px;color:var(--muted)">此刻没有行业同时满足两个条件（成交额占比分位 ≥97% 且指数在三年高点 90% 以上），下面是按成交额占比分位排最高的 5 个，灰色 = 没达标：</span>`) +
+    list.map(s => `<span class="flagchip ${s.crowd ? "hot" : ""}" data-code="${s.code}"><b>${s.name}</b> · 成交额占比 ${s.share}%（五年分位 ${s.sharePct}%）· 三年高点的 ${s.pos3y}%（离高点 ${s.pos3y == null ? "—" : (s.pos3y - 100).toFixed(1) + "%"}）</span>`).join("");
   document.querySelectorAll(".flagchip").forEach(ch => ch.onclick = () => openPanel(ch.dataset.code));
 }
 
@@ -505,7 +505,7 @@ const DOCS = {
       <ul>
         <li>每天按当日成交额排名，取前 5% 的个股（按当天有成交的股票数算），算它们的成交额占全市场的比例。</li>
         <li>上面的曲线就是这条比例的时间序列。卡片里的「历史分位」是当前值在 ${(CROWD.dates && CROWD.dates[0] || "").slice(0,7)} 至今所有交易日中的百分位（100 = 历史最集中）；「排位」是同一个意思换成名次，第 1 名就是历史最高那天。</li>
-        <li>行业级：申万一级行业的成交额份额处于历史 97% 分位以上，且指数在三年高点 90% 以上，才标为拥挤。</li>
+        <li>行业级：申万一级行业的成交额占比处于自己五年里的 97% 分位以上，且指数在三年高点的 90% 以上，才标为拥挤。这里「成交额占比」= 该行业当日成交额 ÷ 全市场成交额；「三年高点」= 过去 750 个交易日的最高收盘价，在 90% 以上就是离最高点不到 10%。</li>
       </ul>
       <h4>怎么用</h4>
       <ul>
