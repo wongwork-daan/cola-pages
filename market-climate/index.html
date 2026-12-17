@@ -349,7 +349,7 @@ function openPanel(code){
       <tr><td>距 250 日低点</td><td class="${signCls(s.bounce)}">${fmtPct(s.bounce)}</td></tr>
       <tr><td>距 250 日高点</td><td class="${signCls(s.dd)}">${fmtPct(s.dd)}</td></tr>
       <tr><td>成交份额 / 分位</td><td>${s.share === undefined || s.share === null ? "—" : s.share + "% / " + (s.sharePct ?? "—") + "%"}</td></tr>
-      <tr><td>贴近三年高点</td><td>${s.pos3y === null ? "—" : s.pos3y + "%"}</td></tr>
+      <tr><td>贴近三年高点</td><td>${s.pos3y === null || s.pos3y === undefined ? "—" : s.pos3y + "%"}</td></tr>
       <tr><td>60 日波动率</td><td>${s.vol60 === null ? "—" : s.vol60.toFixed(1) + "%"}</td></tr>
     </table>
     ${kidsHTML}
