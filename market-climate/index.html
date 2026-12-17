@@ -499,6 +499,8 @@ const WEX = (WV && WV.excess) || null, WMKT = (WV && WV.market) || null;
 const EX_IN = WEX ? WEX.in : null, EX_OUT = WEX ? WEX.out : null;
 const EXP1 = WEX ? WEX.p1 : null, EXP2 = WEX ? WEX.p2 : null;
 const NWAVE = (WV.inWave || []).reduce((a, b) => a + (b ? 1 : 0), 0);
+const THRV = (WV.thrSeries || []).filter(v => v !== null && v !== undefined);
+const thrMin = THRV.length ? Math.round(Math.min(...THRV)) : null, thrMax = THRV.length ? Math.round(Math.max(...THRV)) : null;
 const wNum = (a, k) => (a && a[k] !== undefined && a[k] !== null) ? a[k] : "—";
 const yLine = y => { const s = WY[y]; return s && s.n ? `${s.waveDays} 个潮日，往后 60 个交易日中位 ${pctTxt(s.median)}、${s.winrate}% 的票上涨` : "—"; };
 const DOCS = {
@@ -555,7 +557,7 @@ const DOCS = {
       </ul>
       <p>每天把全市场 5400 多只票扫一遍，数出当天亮灯的只数，就是图上每根柱子。</p>
       <h4>第二步，多少只算「潮」</h4>
-      <p>拿今天亮灯的只数，跟「今天之前的所有交易日」比：比过去九成的日子都多，今天就叫「潮日」，柱子涂红。这条门槛就是图上那条红虚线，每天都重新算，不是固定的一个数——早些年能拿来比的日子少，它只有四五十只；样本攒多了，如今稳在 ${WV.thr} 只上下。</p>
+      <p>拿今天亮灯的只数，跟「今天之前的所有交易日」比：比过去九成的日子都多，今天就叫「潮日」，柱子涂红。这条门槛就是图上那条红虚线，每天都重新算，不是固定的一个数：这些年它在 ${thrMin} 到 ${thrMax} 只之间挪，今天是 ${WV.thr} 只。</p>
       <p>只跟「今天之前」比，是为了不让它偷看后面发生的事。代价是这条线会跟着样本慢慢挪，所以图上是条斜的。头 60 个交易日（约三个月）还没攒够可以比较的日子，那一段不判潮日。</p>
       <p>${WV.dates.length} 个交易日里一共 ${NWAVE} 天是潮日，约 ${(NWAVE / WV.dates.length * 100).toFixed(1)}%。</p>
       <h4>它只在熊市 / 急跌里出现</h4>
