@@ -122,6 +122,7 @@
   table.rank tbody tr{cursor:pointer}
   table.rank tbody tr:hover{background:#f0e9d8}
   table.rank td.st{font-weight:700}
+table.rank th small.sub{display:block; font-size:10px; color:#a79d86; letter-spacing:0}
   .btn.why{font-size:11px; padding:1px 8px; letter-spacing:1px; white-space:nowrap; flex:none}
   h2.sec .btn.why{font-weight:400}
 
@@ -251,6 +252,13 @@ function fmtAmt(a){
   return a.toFixed(1) + "亿";
 }
 
+function amtStamp(withDate){
+  const it = ATLAS.intraday;
+  const day = withDate ? ATLAS.asof : ATLAS.asof.slice(5).replace("-", "/");
+  if (it) return `${day} ${it.time} ${it.label || "盘中"}`;
+  return `${day} 收盘`;
+}
+
 function flagWhen(s, f){
   const fi = (s.flagInfo || {})[f];
   if (!fi) return "";
@@ -309,7 +317,7 @@ function renderGrid(){
 function renderRank(){
   const rows = SEC.filter(s => s.level === curLevel).sort((a,b) => b.strength - a.strength);
   el("rankBox").innerHTML = `<table class="rank">
-    <thead><tr><th class="l">温度</th><th class="l">行业</th><th>强度</th><th>相对强度</th><th>日变动</th><th>20日</th><th>日交易额</th></tr></thead>
+    <thead><tr><th class="l">温度</th><th class="l">行业</th><th>强度</th><th>相对强度</th><th>日变动</th><th>20日</th><th>日成交额<small class="sub">${amtStamp(false)}</small></th></tr></thead>
     <tbody>${rows.map(s => `<tr data-code="${s.code}">
       <td class="l"><span class="tbadge t${s.temp}">${TNAME[s.temp]}</span></td>
       <td class="l">${s.name}</td>
@@ -372,7 +380,7 @@ function openPanel(code){
       <tr><td>250 日涨跌</td><td class="${signCls(s.r250)}">${fmtPct(s.r250)}</td></tr>
       <tr><td>年线偏离</td><td class="${signCls(s.ma250dev)}">${fmtPct(s.ma250dev)}</td></tr>
       <tr><td>强度 / 同类相对强度</td><td>${s.strength ?? "—"} / ${s.relStrength === null || s.relStrength === undefined ? "—" : s.relStrength + "（" + (s.relBand || "") + "）"}</td></tr>
-      <tr><td>日交易额</td><td>${fmtAmt(s.amt)}</td></tr>
+      <tr><td>日成交额</td><td>${fmtAmt(s.amt)}<span style="color:var(--muted); font-size:11px">　${amtStamp(true)}</span></td></tr>
       <tr><td>距 250 日低点</td><td class="${signCls(s.bounce)}">${fmtPct(s.bounce)}</td></tr>
       <tr><td>距 250 日高点</td><td class="${signCls(s.dd)}">${fmtPct(s.dd)}</td></tr>
       <tr><td>成交额占比 / 分位</td><td>${s.share === undefined || s.share === null ? "—" : s.share + "% / " + (s.sharePct ?? "—") + "%"}</td></tr>
@@ -772,14 +780,14 @@ const DOCS = {
         <li><b>温度</b>：跟它自己过去五年比排在什么位置，颜色跟气温图里一模一样。</li>
         <li><b>强度（0–100）</b>：绝对刻度，不跟历史比。50 上下算走平，25 以下基本是下跌趋势，80 以上才是顺风的强趋势。</li>
         <li><b>相对强度（0–100）</b>：同一级别里排第几（一级 31 个互相比，二级 124 个互相比），100 最强。分档：90–100 领头、70–90 强势、50–70 中上、30–50 中下、10–30 弱势、0–10 倒数。</li>
-        <li><b>日交易额</b>：这个行业今天成交了多少钱；几百亿以上才算大方向。</li>
+        <li><b>日成交额</b>：这个行业最新一个交易日成交了多少钱。表头会标出是哪天几点：收盘后是全天成交额，盘中是到那一刻为止的成交额（盘中数字还会再变大，白天看偏小是正常的）。几百亿以上才算大方向。</li>
       </ul>
       <h4>这张表怎么读</h4>
       <ol>
         <li>从第一行往下看，就是当下最强的方向。</li>
         <li><b>强度高 + 相对强度 90 以上（领头）</b>：领涨的大旗。</li>
         <li><b>温度还是「凉」，但强度已经 60 以上、相对强度靠前</b>：刚起身的方向，比已经「沸」的性价比高。</li>
-        <li><b>强度很低，日交易额却很大</b>：下跌中的大方向，反弹也要小心。</li>
+        <li><b>强度很低，日成交额却很大</b>：下跌中的大方向，反弹也要小心。</li>
       </ol>
       <p>看不懂温度和强度怎么搭配，回到气温图右上角「这个怎么看」，末尾那张表就是讲这个的。</p>
       <h4>别怎么用</h4>
